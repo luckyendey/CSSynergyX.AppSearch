@@ -21,7 +21,7 @@ namespace CSSynergyX.AppSearch.PageExtension
                 // Create the <script> element
                 HtmlGenericControl scriptTag = new HtmlGenericControl("script");
                 scriptTag.Attributes.Add("type", "text/javascript");
-                scriptTag.Attributes.Add("src", "CSSynergyXAppSearch.js");
+                scriptTag.Attributes.Add("src", "CSSynergyXAppSearch.js?v=3");
 
                 // Add the <script> to the dMain div
                 dMain.Controls.Add(scriptTag);

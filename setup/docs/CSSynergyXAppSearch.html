@@ -1,105 +1,168 @@
 <style>
-  .material-input-container {
+  /* Same soft theme as CSSynergyX.FileGlance. --csx-accent is taken from Synergy's link colour. */
+  .csx-box, .csx-panel, .csx-box *, .csx-panel * { box-sizing: border-box; }
+
+  .csx-box {
     position: relative;
-    margin: 0px 0;
     width: 300px;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
   }
 
-  .material-input-container input {
-    font-size: 14px;
-    padding: 5px 10px 5px 40px;
-    border: 1px solid white;
-    color: #797575;
-    width: calc(
-      100% - 40px
-    ); /* Adjust width to accommodate the clear button and search icon */
+  .csx-box input.csx-input {
+    width: 100%;
+    height: 32px;
+    margin: 0;
+    padding: 0 58px 0 36px;
+    border: 1px solid #e4e4e7;
+    border-radius: 8px;
+    background: #f4f4f5;
+    color: #27272a;
+    font: inherit;
+    font-size: 13px;
     outline: none;
-    border-radius: 50px;
-    background: #ddd;
+    transition: background-color .12s, border-color .12s, box-shadow .12s;
+  }
+  .csx-box input.csx-input::placeholder { color: #71717a; }
+  .csx-box input.csx-input:hover { border-color: #d4d4d8; }
+  .csx-box input.csx-input:focus {
+    background: #fff;
+    border-color: var(--csx-accent, #0369a1);
+    box-shadow: 0 0 0 3px rgba(113, 113, 122, .14);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--csx-accent, #0369a1) 14%, transparent);
   }
 
-  .material-input-container input:focus {
-    background-color: white;
-    /* box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); */
-    border: 1px solid #e4e0e0;
-  }
-
-  .material-input-container label {
+  .csx-icon {
     position: absolute;
-    top: 6px;
-    left: 40px;
-    font-size: 14px;
-    color: #797575;
+    left: 13px;
+    top: 9px;
+    width: 14px;
+    height: 14px;
+    color: #71717a;
     pointer-events: none;
-    /* transition: all 0.2s ease-out; */
   }
 
-  .material-input-container input:focus + label,
-  .material-input-container input:not(:placeholder-shown) + label {
-    top: -20px;
-    left: 10px;
-    font-size: 12px;
-    color: #aaa;
-  }
-
-  .material-input-container .search-icon img {
+  .csx-box .csx-shortcut {
     position: absolute;
-    top: 5px;
-    left: 15px;
-    width: 18px;
-    height: 18px;
-    line-height: 30px;
+    right: 10px;
+    top: 7px;
+    pointer-events: none;
+  }
+  .csx-box input:focus ~ .csx-shortcut { display: none; }
+
+  .csx-box kbd, .csx-panel kbd {
+    display: inline-block;
+    min-width: 18px;
+    padding: 0 5px;
+    border: 1px solid #d4d4d8;
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    background: #fff;
+    color: #71717a;
+    font: 10px/15px "Segoe UI", system-ui, sans-serif;
     text-align: center;
-    cursor: pointer;
-    color: #ccc;
   }
 
-  .ui-autocomplete {
-    max-height: 200px;
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding-right: 20px;
+  .csx-panel {
+    position: fixed;
+    z-index: 2147483000;
+    display: none;
+    width: 460px;
+    max-width: calc(100vw - 16px);
+    overflow: hidden;
+    border: 1px solid #e4e4e7;
     border-radius: 10px;
-    top: 50px;
+    background: #fff;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, .1), 0 4px 6px -4px rgba(0, 0, 0, .1);
+    color: #27272a;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    text-align: left;
+  }
+  .csx-panel.csx-open { display: block; }
+
+  .csx-list {
+    max-height: min(420px, calc(100vh - 130px));
+    overflow-y: auto;
+    padding: 6px;
+    overscroll-behavior: contain;
   }
 
-  * html .ui-autocomplete {
-    height: 300px;
+  .csx-heading {
+    padding: 6px 10px 4px;
+    color: #71717a;
+    font-size: 11px;
+    font-weight: 600;
   }
 
-  .autocomplete-item-title {
-    font-weight: bold;
-    font-size: 1.1em;
-    border: none;
+  .csx-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .csx-item.csx-active { background: #f4f4f5; }
+
+  .csx-tile {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border: 1px solid #e4e4e7;
+    border-radius: 6px;
+    background: #fafafa;
+    color: var(--csx-accent, #0369a1);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 28px;
+    text-align: center;
   }
 
-  .autocomplete-item-details {
-    font-style: italic;
-    font-size: 0.9em;
-    border: none;
+  .csx-text { flex: 1; min-width: 0; }
+  .csx-title, .csx-path {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .csx-title { font-size: 13.5px; font-weight: 600; line-height: 18px; }
+  .csx-path { color: #71717a; font-size: 12px; line-height: 16px; }
+  .csx-panel mark { background: none; color: var(--csx-accent, #0369a1); padding: 0; }
+
+  .csx-go { flex: none; visibility: hidden; }
+  .csx-active .csx-tile { background: #fff; }
+  .csx-active .csx-go { visibility: visible; }
+
+  .csx-message {
+    padding: 26px 16px;
+    color: #71717a;
+    font-size: 13px;
+    text-align: center;
+  }
+  .csx-message button {
+    margin-top: 10px;
+    padding: 5px 14px;
+    border: 1px solid #d4d4d8;
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+    font: inherit;
   }
 
-  .ui-menu .ui-menu-item:hover .ui-menu-item-wrapper,
-  .ui-menu .ui-menu-item:hover .autocomplete-item-details {
-    background-color: #f0f0f0; /* Light grey background on hover */
-  }
-
-  .ui-menu .ui-menu-item:hover .autocomplete-item-title {
-    font-weight: bold;
-  }
-
-  .ui-state-active {
-    border: none !important;
-    background: none !important;
-    background-color: #ccc !important;
-    color: black !important;
+  .csx-footer {
+    display: flex;
+    gap: 14px;
+    padding: 7px 14px;
+    border-top: 1px solid #f4f4f5;
+    background: #fafafa;
+    color: #71717a;
+    font-size: 11px;
   }
 </style>
 
-<div class="material-input-container">
-  <div class="search-icon">
-    <img src="images/search-group.svg" alt="Search Icon" />
-  </div>
-  <input type="text" id="searchInput" class="" placeholder=" " />
-  <label for="searchInput">Search application...</label>
+<div class="csx-box">
+  <svg class="csx-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+    <circle cx="7" cy="7" r="5" /><path d="M11 11l3.5 3.5" />
+  </svg>
+  <input type="text" id="searchInput" class="csx-input" placeholder="Search application..." aria-label="Search application"
+         role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="csxList" autocomplete="off" spellcheck="false" />
+  <span class="csx-shortcut"><kbd>Ctrl K</kbd></span>
 </div>

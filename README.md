@@ -2,7 +2,15 @@
 
 ## Summary
 
-The **SynergyX AppSearch** is a simple add-in designed to enhance the user experience within Exact Synergy Enterprise. This add-in provides a seamless search functionality, allowing users to quickly locate applications by typing in a search box.
+**SynergyX AppSearch** is a simple add-in for Exact Synergy Enterprise. It adds a search box to the portal header so users can find and open applications by typing part of the name.
+
+## Features
+
+- **Instant results:** the application list is loaded once and searched in the browser, without a server call per keystroke.
+- **Forgiving search:** handles typos, partial words and any word order.
+- **Keyboard friendly:** open with <kbd>Ctrl</kbd>+<kbd>K</kbd> and navigate without the mouse.
+- **Recently opened:** the last 6 applications opened from the search box are listed when it is empty.
+- **Synergy look:** soft neutral colors, with the accent color taken from the Synergy link color.
 
 ## Installation
 
@@ -16,25 +24,43 @@ To install the **SynergyX AppSearch** tool, follow these steps:
    - Copy all the extracted files and folders from SynergyX.AppSearch-v1.x directory.
    - Paste these files into the installation directory of your Exact Synergy Enterprise application. Ensure that you replace any existing files if prompted.
 
-3. **Verify Installation:**
+3. **Recycle the application pool** of Exact Synergy Enterprise, so the cached application list is rebuilt. Do the same after changing any `Applications.*.xml` or `Menu.*.xml` file.
+
+4. **Verify Installation:**
    - Open Exact Synergy Enterprise application.
    - The search box will show on the left of the notification icon.
-   - ![Description of the image](misc/images/img01.png)
+   - ![Description of the image](misc/images/img01-v2.png)
+
+### Upgrading
+
+Replace all of these together, then recycle the application pool. The new script does not work with an older callback page.
+
+| Files | Location in the Synergy installation |
+| --- | --- |
+| `CSSynergyX.AppSearch.Core.dll`, `CSSynergyX.AppSearch.PageExtension.dll` | `bin` |
+| `CSSynergyXAppSearch.js`, `CSSynergyXAppSearch.html`, `CSSynergyXAppSearchCallback.aspx` | `docs` |
 
 ## How to Use
 
-Once the add-in is installed, you can start using the search functionality as follows:
+1. **Open the search box:** click it or press <kbd>Ctrl</kbd>+<kbd>K</kbd>.
 
-1. **Enter Search Query:**
-   - Type the name or part of the name of the application you are looking for in the search box.
-   - Even if you type the words in the wrong order and typo, the search will still work (e.g., "nw requset" for "Request New").
-   - Since the the "Settings" application is present in almost every module, you can also type a combination of module name, menu tab, group, and application name (e.g., type "system dtap setting" to find the Settings application under "Modules -> System -> Setup -> DTAP Management - Settings").
+2. **Type what you are looking for:**
+   - Words can be in any order and contain typos (e.g., "nw requset" finds "Request New").
+   - Since a "Settings" application is present in almost every module, you can combine module, menu tab, group and application name (e.g., "system dtap setting" finds Settings under "System -> Setup -> DTAP Management").
 
-1. **View Results:**
-   - As you type, the search box will display a list of matching applications.
-   - Click on an application from the search results to be redirected to its details page.
-- ![Description of the image](misc/images/img02.png)
+3. **Open a result:** click it, or use the keys below.
 
+| Key | Action |
+| --- | --- |
+| <kbd>Ctrl</kbd>+<kbd>K</kbd> | Go to the search box |
+| <kbd>&uarr;</kbd> <kbd>&darr;</kbd> | Move through the results |
+| <kbd>Enter</kbd> | Open in Synergy |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> or <kbd>Ctrl</kbd>+click | Open in a new tab |
+| <kbd>Esc</kbd> | Clear the text, then close |
+
+![Description of the image](misc/images/img02-v2.png)
+
+> Search results are not filtered by user permissions.
 
 ## How to Contribute
 
