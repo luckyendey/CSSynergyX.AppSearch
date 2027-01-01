@@ -2,6 +2,7 @@
 
 <%@ Register TagPrefix="ex" Namespace="Exact.Web.UI.Controls" Assembly="Exact.Web.UI.Controls" %>
 <%@ Import Namespace="System.Collections.Generic" %>
+<%@ Import Namespace="System.Linq" %>
 <%@ Import Namespace="Newtonsoft.Json" %>
 <%@ Import Namespace="CSSynergyX.AppSearch.Core" %>
 
@@ -37,6 +38,17 @@
                 var result = CSSynergyX.AppSearch.Core.Tools.GetFilteredApplication(Convert.ToString(InputSearch.Value), _applications);
                 WriteResponse(result);
                 break;
+            case Actions.GetIndex:
+                // Everything the browser needs to search locally, and nothing more.
+                WriteResponse(_applications.Select(a => new
+                {
+                    title = a.Title,
+                    module = a.ModuleCaption,
+                    category = a.CategoryLevel1Caption,
+                    group = a.CategoryLevel2Caption,
+                    link = a.Link
+                }));
+                break;
             default:
                 break;
         }
@@ -61,7 +73,8 @@
 
     private enum Actions
     {
-        GetFilteredApplication = 1
+        GetFilteredApplication = 1,
+        GetIndex = 2
     }
 
 </script>

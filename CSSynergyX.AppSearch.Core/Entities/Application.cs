@@ -32,5 +32,12 @@ namespace CSSynergyX.AppSearch.Core.Entities
             get { return $"{Title} {ModuleCaption} {CategoryLevel1Caption} {CategoryLevel2Caption}"; }
         }
         public int Score { get; set; }
+
+        internal Application WithScore(int score)
+        {
+            var copy = (Application)MemberwiseClone();
+            copy.Score = score;
+            return copy;
+        }
     }
 }

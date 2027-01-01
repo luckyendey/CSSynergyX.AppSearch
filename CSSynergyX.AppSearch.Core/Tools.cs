@@ -4,6 +4,7 @@ using CSSynergyX.AppSearch.Core.Services;
 using FuzzySharp;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Xml;
@@ -40,8 +41,15 @@ namespace CSSynergyX.AppSearch.Core
 
             foreach (var file in applicationFiles)
             {
-                var apps = tools.ReadApplicationFile(file);
-                applications.AddRange(apps);
+                try
+                {
+                    applications.AddRange(tools.ReadApplicationFile(file));
+                }
+                catch (Exception ex)
+                {
+                    // One broken XML file must not take down the search (or the portal page).
+                    Trace.TraceWarning($"CSSynergyX.AppSearch: skipped '{file}': {ex.Message}");
+                }
             }
 
             return applications;
@@ -68,42 +76,32 @@ namespace CSSynergyX.AppSearch.Core
         /// </remarks>
         public static List<Application> GetFilteredApplication(string input, List<Application> applications, int threshold = 55, int recordCount = 20)
         {
-            for (int i = 0; i < applications.Count; i++)
-            {
-                int titleScore = Fuzz.TokenSortRatio(input, applications[i].Title);
-                int moduleScore = 0;
-                int category1Score = 0;
-                int category2Score = 0;
-                int compositeScore = 0;
+            string query = (input ?? string.Empty).Trim().ToLowerInvariant();
+            if (query.Length == 0) return new List<Application>();
 
-                if (!string.IsNullOrEmpty(applications[i].ModuleCaption))
-                {
-                    moduleScore = Fuzz.Ratio(input.ToLower(), applications[i].ModuleCaption.ToLower());
-                }
-
-                if (!string.IsNullOrEmpty(applications[i].CategoryLevel1Caption))
-                {
-                    category1Score= Fuzz.Ratio(input.ToLower(), applications[i].CategoryLevel1Caption.ToLower());
-                }
-                
-                if (!string.IsNullOrEmpty(applications[i].CategoryLevel2Caption))
-                {
-                    category2Score = Fuzz.Ratio(input.ToLower(), applications[i].CategoryLevel2Caption.ToLower());
-                }
-
-                compositeScore = Fuzz.TokenSortRatio(input.ToLower(), applications[i].CompositeString.ToLower());
-
-                double combinedScore = ((titleScore * 4) + moduleScore + category1Score + category2Score + (compositeScore * 3)) / 10.0;
-
-                combinedScore = Math.Min(combinedScore, 100);
-
-                applications[i].Score = (int)combinedScore;
-            }
-
+            // The list is cached and shared between requests, so scores go on copies.
             return applications
+                .Select(app => app.WithScore(GetScore(query, app)))
                 .OrderByDescending(app => app.Score)
                 .Take(recordCount)
                 .ToList();
+        }
+
+        private static int GetScore(string query, Application app)
+        {
+            int titleScore = Fuzz.TokenSortRatio(query, app.Title.ToLowerInvariant());
+            int moduleScore = Ratio(query, app.ModuleCaption);
+            int category1Score = Ratio(query, app.CategoryLevel1Caption);
+            int category2Score = Ratio(query, app.CategoryLevel2Caption);
+            int compositeScore = Fuzz.TokenSortRatio(query, app.CompositeString.ToLowerInvariant());
+
+            int combined = ((titleScore * 4) + moduleScore + category1Score + category2Score + (compositeScore * 3)) / 10;
+            return Math.Min(combined, 100);
+        }
+
+        private static int Ratio(string query, string caption)
+        {
+            return string.IsNullOrEmpty(caption) ? 0 : Fuzz.Ratio(query, caption.ToLowerInvariant());
         }
 
         public List<Application> ReadApplicationFile(string filePath)
@@ -112,13 +110,18 @@ namespace CSSynergyX.AppSearch.Core
             XmlDocument doc = _xmlService.LoadXmlDocument(filePath);
             XmlNodeList applicationNodes = _xmlService.SelectNodes(doc, "/applications/application");
 
+            string module = Path.GetFileName(filePath).Replace("Applications.", "").Replace(".xml", "");
+            MenuIndex menu = LoadMenu(module);
+            if (menu == null) return applications;
+
             foreach (XmlNode applicationNode in applicationNodes)
             {
                 Application application = new Application
                 {
                     Id = applicationNode.Attributes["id"].Value,
                     Link = _xmlService.SelectSingleNode(applicationNode, "link").InnerText,
-                    TermId1 = Convert.ToInt32(_xmlService.SelectSingleNode(applicationNode, "title/caption").Attributes["id"].Value)
+                    Module = module,
+                    ModuleCaption = menu.ModuleCaption
                 };
 
                 XmlNodeList appCaptions = _xmlService.SelectNodes(applicationNode, "title/caption");
@@ -147,7 +150,7 @@ namespace CSSynergyX.AppSearch.Core
 
                 if (string.IsNullOrEmpty(application.Caption1)) continue;
 
-                GetCategoryLevel(ref application, filePath);
+                SetCategoryLevels(application, menu);
 
                 if (string.IsNullOrEmpty(application.ModuleCaption)) continue;
 
@@ -157,30 +160,56 @@ namespace CSSynergyX.AppSearch.Core
             return applications;
         }
 
-        private void GetCategoryLevel(ref Application application, string appFilePath)
+        private MenuIndex LoadMenu(string module)
         {
-            string fileName = Path.GetFileName(appFilePath);
-            string module = fileName.Replace("Applications.", "").Replace(".xml", "");
-            application.Module = module;
-
             string menuFilePath = Path.Combine(_fileService.GetXmlDirectory(), $"Menu.{module}.xml");
-            if (File.Exists(menuFilePath))
+            if (!File.Exists(menuFilePath)) return null;
+
+            XmlDocument doc = _xmlService.LoadXmlDocument(menuFilePath);
+            var menu = new MenuIndex
             {
-                XmlDocument doc = _xmlService.LoadXmlDocument(menuFilePath);
-                application.ModuleCaption = _xmlService.SelectSingleNode(doc, "/menu/category/title/caption").InnerText;
+                ModuleCaption = _xmlService.SelectSingleNode(doc, "/menu/category/title/caption")?.InnerText
+            };
 
-                XmlNode element = _xmlService.SelectSingleNode(doc, $"//*[@id='{application.Id}']");
-                if (element != null)
-                {
-                    application.CategoryLevel1 = element.ParentNode.ParentNode.ParentNode.ParentNode.Attributes["id"].Value;
-                    application.CategoryLevel1Caption = _xmlService.GetInnerText(element.ParentNode.ParentNode.ParentNode.ParentNode, "title/caption");
-                    application.CategoryLevel1TermId = Convert.ToInt32(_xmlService.SelectSingleNode(element.ParentNode.ParentNode.ParentNode.ParentNode, "title/caption").Attributes["id"].Value);
-
-                    application.CategoryLevel2 = element.ParentNode.ParentNode.Attributes["id"].Value;
-                    application.CategoryLevel2Caption = element.ParentNode.ParentNode.InnerText.Replace(":", " ");
-                    application.CategoryLevel2TermId = Convert.ToInt32(_xmlService.SelectSingleNode(element.ParentNode.ParentNode, "title/caption").Attributes["id"].Value);
-                }
+            foreach (XmlNode node in _xmlService.SelectNodes(doc, "//application[@id]"))
+            {
+                string id = node.Attributes["id"].Value;
+                if (!menu.Applications.ContainsKey(id)) menu.Applications.Add(id, node);
             }
+
+            return menu;
+        }
+
+        private void SetCategoryLevels(Application application, MenuIndex menu)
+        {
+            XmlNode element;
+            if (!menu.Applications.TryGetValue(application.Id, out element)) return;
+
+            // application -> applications -> category (level 2) -> categories -> category (level 1)
+            XmlNode level2 = element.ParentNode?.ParentNode;
+            XmlNode level1 = level2?.ParentNode?.ParentNode;
+
+            XmlNode caption2 = level2?.SelectSingleNode("title/caption");
+            if (caption2 != null)
+            {
+                application.CategoryLevel2 = level2.Attributes["id"]?.Value;
+                application.CategoryLevel2Caption = level2.SelectSingleNode("title").InnerText.Replace(":", " ");
+                application.CategoryLevel2TermId = Convert.ToInt32(caption2.Attributes["id"]?.Value);
+            }
+
+            XmlNode caption1 = level1?.SelectSingleNode("title/caption");
+            if (caption1 != null)
+            {
+                application.CategoryLevel1 = level1.Attributes["id"]?.Value;
+                application.CategoryLevel1Caption = caption1.InnerText;
+                application.CategoryLevel1TermId = Convert.ToInt32(caption1.Attributes["id"]?.Value);
+            }
+        }
+
+        private sealed class MenuIndex
+        {
+            public string ModuleCaption;
+            public readonly Dictionary<string, XmlNode> Applications = new Dictionary<string, XmlNode>();
         }
     }
 }
